@@ -8,9 +8,9 @@ on:
         required: true
         default: '018'
       artifact_id:
-        description: 'Artifact id holding the 358 base (TB322FC_259-358.7z)'
+        description: 'Artifact id holding the 358 base (TB322FC_358_base)'
         required: true
-        default: '14694619219'
+        default: '16952966974'
       ota_url:
         description: 'Target OTA zip URL'
         required: true
