@@ -1,0 +1,61 @@
+name: Re-upload 358 base artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release holding the 358 image chunks'
+        required: true
+        default: 'v358-unsigned'
+      artifact_name:
+        description: 'Name of the artifact to create'
+        required: true
+        default: 'TB322FC_358_base'
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Download release chunks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p dl
+          gh release download "${{ inputs.release_tag }}" \
+            --repo "${{ github.repository }}" \
+            --pattern 'TB322FC_358_images.7z.*' \
+            --pattern 'SHA256SUMS.txt' \
+            --dir dl
+          ls -lh dl
+          cd dl
+          # verify the chunk checksums captured when the release was built
+          grep 'TB322FC_358_images.7z\.' SHA256SUMS.txt > chunks.sha256
+          sha256sum -c chunks.sha256
+          cat TB322FC_358_images.7z.0* > "$RUNNER_TEMP/TB322FC_358_images.7z"
+          cd "$RUNNER_TEMP"
+          ls -lh
+          df -h /
+
+      - name: Upload as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: ${{ runner.temp }}/TB322FC_358_images.7z
+          compression-level: 0
+          retention-days: 90
